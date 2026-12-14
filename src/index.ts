@@ -21,6 +21,7 @@ export { renderBlocks, passthroughHtml } from "./blocks/render.js";
 export type { BlockRenderer, RenderOptions } from "./blocks/render.js";
 export { renderEmbed, parseVideoUrl } from "./blocks/embed.js";
 export { renderImage } from "./blocks/image.js";
+export { renderGallery } from "./blocks/gallery.js";
 export { buildMenuTree } from "./utils/menu.js";
 export { decodeEntities, escapeHtml, stripTags, toExcerpt, readingTime, sanitizeHtml } from "./utils/html.js";
 export type { SanitizeHtmlOptions } from "./utils/html.js";
