@@ -12,7 +12,7 @@ Typed, zero-dependency building blocks for **headless WordPress** front ends (Ne
 - **`WPClient`**: a small typed client for the WP REST API, with pagination headers, slug lookups and typed errors.
 - **`yoastToMetadata`**: turns Yoast's `yoast_head_json` into a Next.js-compatible `Metadata` object and rewrites the CMS origin to your front-end origin.
 - **`parseBlocks` / `renderBlocks`**: parse Gutenberg's serialized block markup and render it with your own component map.
-- **HTML utilities**: `decodeEntities`, `toExcerpt`, `readingTime`, `stripTags`, `escapeHtml`.
+- **HTML utilities**: `decodeEntities`, `toExcerpt`, `readingTime`, `stripTags`, `escapeHtml`, `sanitizeHtml(html, { allowTags?, allowAttrs? })` (allowlist sanitizer; strips scripts, event handlers and `javascript:` URLs).
 
 ## Install
 
@@ -89,6 +89,8 @@ export default async function Post({ params }: { params: { slug: string } }) {
 `extractToc(blocks)` returns `{ level, text, id }[]` for every `core/heading` block and mutates the tree to add a unique slug `id` (`attrs.anchor` and the HTML `id` attribute) to headings without one; duplicates get `-2`, `-3`, … suffixes.
 
 `renderImage` is a ready-made `core/image` string renderer (register it under `"core/image"`): it outputs an `<img>` with escaped `src`/`alt`, `width`, `height` and `loading="lazy"`, and drops unsafe URL schemes.
+
+`renderGallery` renders `core/gallery` (register under `"core/gallery"` next to `renderImage`) as a `<figure class="wp-block-gallery">` grid; each rendered child image gets its own `<figure>` with an escaped `<figcaption>`.
 
 ### Fetching drafts with Application Passwords
 
