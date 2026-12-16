@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeEntities, escapeHtml, readingTime, sanitizeHtml, stripTags, toExcerpt } from "../src/index.js";
+import { decodeEntities, escapeHtml, readingTime, rewriteLinks, sanitizeHtml, stripTags, toExcerpt } from "../src/index.js";
 
 test("decodeEntities handles named, decimal and hex entities", () => {
   assert.equal(decodeEntities("Tom &amp; Jerry &#8211; &#x2019;quoted&rsquo; &hellip;"), "Tom & Jerry – ’quoted’ …");
@@ -72,4 +72,15 @@ test("sanitizeHtml honours allowTags/allowAttrs but never unsafe ones", () => {
   assert.equal(sanitizeHtml('<a onclick="x()" href="/x">y</a>', { allowAttrs: ["onclick", "href"] }), '<a href="/x">y</a>');
   assert.equal(sanitizeHtml("<script>x</script>ok", { allowTags: ["script"] }), "ok");
   assert.equal(sanitizeHtml("1 < 2"), "1 &lt; 2");
+});
+
+test("rewriteLinks rewrites href/src but keeps uploads by default", () => {
+  const html =
+    '<a href="https://cms.test/about?x=1#y">a</a><img src=\'https://cms.test/wp-content/uploads/a.png\'><a href="https://cms.test">h</a><a href="https://cms.test.evil.com/x">e</a>';
+  const out = rewriteLinks(html, { from: "https://cms.test/", to: "https://site.test" });
+  assert.equal(
+    out,
+    '<a href="https://site.test/about?x=1#y">a</a><img src=\'https://cms.test/wp-content/uploads/a.png\'><a href="https://site.test">h</a><a href="https://cms.test.evil.com/x">e</a>',
+  );
+  assert.match(rewriteLinks(html, { from: "https://cms.test", to: "https://site.test", includeUploads: true }), /src='https:\/\/site\.test\/wp-content\/uploads\/a\.png'/);
 });
