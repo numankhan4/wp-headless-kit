@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decodeEntities, escapeHtml, readingTime, sanitizeHtml, stripTags, toExcerpt } from "../src/index.js";
+import { decodeEntities, escapeHtml, readingTime, rewriteImageUrls, sanitizeHtml, stripTags, toExcerpt } from "../src/index.js";
 
 test("decodeEntities handles named, decimal and hex entities", () => {
   assert.equal(decodeEntities("Tom &amp; Jerry &#8211; &#x2019;quoted&rsquo; &hellip;"), "Tom & Jerry – ’quoted’ …");
@@ -72,4 +72,17 @@ test("sanitizeHtml honours allowTags/allowAttrs but never unsafe ones", () => {
   assert.equal(sanitizeHtml('<a onclick="x()" href="/x">y</a>', { allowAttrs: ["onclick", "href"] }), '<a href="/x">y</a>');
   assert.equal(sanitizeHtml("<script>x</script>ok", { allowTags: ["script"] }), "ok");
   assert.equal(sanitizeHtml("1 < 2"), "1 &lt; 2");
+});
+
+test("rewriteImageUrls rewrites src and srcset lists", () => {
+  const cdn = (u: string) => u.replace("https://wp.example.com", "https://cdn.example.com");
+  const html =
+    '<p><a href="https://wp.example.com/x"><img src="https://wp.example.com/a.jpg" srcset="https://wp.example.com/a-300.jpg 300w, https://wp.example.com/a-600.jpg 600w" alt="x"></a></p>' +
+    "<picture><source srcset='https://wp.example.com/b.webp 1x,https://wp.example.com/b2.webp 2x'></picture>";
+  assert.equal(
+    rewriteImageUrls(html, cdn),
+    '<p><a href="https://wp.example.com/x"><img src="https://cdn.example.com/a.jpg" srcset="https://cdn.example.com/a-300.jpg 300w, https://cdn.example.com/a-600.jpg 600w" alt="x"></a></p>' +
+      '<picture><source srcset="https://cdn.example.com/b.webp 1x, https://cdn.example.com/b2.webp 2x"></picture>',
+  );
+  assert.equal(rewriteImageUrls("<p>no images</p>", cdn), "<p>no images</p>");
 });

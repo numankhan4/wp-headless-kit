@@ -163,3 +163,36 @@ export function sanitizeHtml(html: string, options: SanitizeHtmlOptions = {}): s
   }
   return out;
 }
+
+/** Rewrites a srcset value, mapping each candidate URL through `fn`. */
+function rewriteSrcset(value: string, fn: (url: string) => string): string {
+  const parts: string[] = [];
+  const re = /\s*([^\s,]\S*?)(,|\s+[^,]*)?(?:,|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(value)) !== null) {
+    if (m[0] === "") {
+      re.lastIndex++;
+      continue;
+    }
+    const desc = m[2] && m[2] !== "," ? m[2].trim() : "";
+    parts.push(`${fn(m[1]!)}${desc ? ` ${desc}` : ""}`);
+  }
+  return parts.join(", ");
+}
+
+/** Rewrites `src` and `srcset` URLs on `<img>` and `<source>` tags (e.g. to serve images from a CDN). */
+export function rewriteImageUrls(html: string, rewrite: (url: string) => string): string {
+  const reEnc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return html.replace(/<(img|source)(\s[^>]*)?>/gi, (tag, _name: string, attrs: string | undefined) => {
+    if (!attrs) return tag;
+    const out = attrs.replace(
+      /(\s)(src|srcset)(\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi,
+      (_all, ws: string, attr: string, eq: string, dq?: string, sq?: string) => {
+        const raw = decodeEntities(dq ?? sq ?? "");
+        const next = attr.toLowerCase() === "srcset" ? rewriteSrcset(raw, rewrite) : rewrite(raw);
+        return `${ws}${attr}${eq}"${reEnc(next)}"`;
+      },
+    );
+    return tag.replace(attrs, () => out);
+  });
+}
