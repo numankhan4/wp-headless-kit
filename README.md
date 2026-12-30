@@ -13,6 +13,7 @@ Typed, zero-dependency building blocks for **headless WordPress** front ends (Ne
 - **`yoastToMetadata`**: turns Yoast's `yoast_head_json` into a Next.js-compatible `Metadata` object and rewrites the CMS origin to your front-end origin.
 - **`parseBlocks` / `renderBlocks`**: parse Gutenberg's serialized block markup and render it with your own component map.
 - **HTML utilities**: `decodeEntities`, `toExcerpt`, `readingTime`, `stripTags`, `escapeHtml`, `sanitizeHtml(html, { allowTags?, allowAttrs? })` (allowlist sanitizer; strips scripts, event handlers and `javascript:` URLs).
+- **Link rewriting**: `rewriteLinks(html, { from, to, includeUploads? })` rewrites `href`/`src` from the CMS origin to the front-end origin; `wp-content/uploads` URLs are left alone unless `includeUploads` is true.
 
 ## Install
 

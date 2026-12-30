@@ -163,3 +163,29 @@ export function sanitizeHtml(html: string, options: SanitizeHtmlOptions = {}): s
   }
   return out;
 }
+
+/** Options for {@link rewriteLinks}. */
+export interface RewriteLinksOptions {
+  /** CMS origin to replace, e.g. `https://cms.example.com`. */
+  from: string;
+  /** Front-end origin to use instead, e.g. `https://example.com`. */
+  to: string;
+  /** Also rewrite URLs under `/wp-content/uploads` (default false). */
+  includeUploads?: boolean;
+}
+
+/** Rewrites href/src URLs from the CMS origin to the front-end origin, leaving uploads alone by default. */
+export function rewriteLinks(html: string, options: RewriteLinksOptions): string {
+  const from = options.from.replace(/\/+$/, "");
+  const to = options.to.replace(/\/+$/, "");
+  if (!from) return html;
+  return html.replace(/(\s(?:href|src)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi, (match, prefix: string, dq?: string, sq?: string) => {
+    const value = dq ?? sq ?? "";
+    if (!value.toLowerCase().startsWith(from.toLowerCase())) return match;
+    const rest = value.slice(from.length);
+    if (rest !== "" && !/^[/?#]/.test(rest)) return match;
+    if (!options.includeUploads && /^\/wp-content\/uploads(?:[/?#]|$)/i.test(rest)) return match;
+    const quote = dq !== undefined ? '"' : "'";
+    return `${prefix}${quote}${to}${rest}${quote}`;
+  });
+}
